@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Claim #{{ claim.id }} — {{ claim.status }}</h1>
+<p><strong>Item:</strong> <a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a> ({{ claim.item.status }})</p>
+<p><strong>Claimant:</strong> {{ claim.claimant.username }}</p>
+<p><strong>Submitted:</strong> {{ claim.created_at|date:"Y-m-d H:i" }}</p>
+<h2>Reason</h2>
+<p>{{ claim.reason|linebreaksbr }}</p>
+{% if claim.proof_details %}
+  <h2>Proof of ownership</h2>
+  <p>{{ claim.proof_details|linebreaksbr }}</p>
+{% endif %}
+
+{% if can_review and claim.status == "PENDING" %}
+  {% include "claims/_review_buttons.html" %}
+{% endif %}
+
+{% if handover %}
+  <h2>Handover</h2>
+  <p>Status: {{ handover.status }} (approved {{ handover.approved_at|date:"Y-m-d H:i" }})</p>
+  {% if can_review and handover.status == "PENDING" %}
+    <form method="post" action="{% url 'complete_handover' claim.id %}">
+      {% csrf_token %}
+      <button type="submit">Owner collected the item — mark returned</button>
+    </form>
+  {% endif %}
+{% endif %}
+
+<h2>Notification history</h2>
+{% for note in notifications %}
+  <div class="item">
+    {{ note.get_event_type_display }} — {{ note.status }}
+    — created {{ note.created_at|date:"Y-m-d H:i" }}
+    {% if note.processed_at %}, processed {{ note.processed_at|date:"Y-m-d H:i" }}{% endif %}
+  </div>
+{% empty %}
+  <p>No notifications yet.</p>
+{% endfor %}
+{% endblock %}

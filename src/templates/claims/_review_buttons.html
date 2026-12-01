@@ -1,0 +1,8 @@
+<form method="post" action="{% url 'approve_claim' claim.id %}" style="display:inline">
+  {% csrf_token %}
+  <button type="submit">Approve</button>
+</form>
+<form method="post" action="{% url 'reject_claim' claim.id %}" style="display:inline">
+  {% csrf_token %}
+  <button type="submit">Reject</button>
+</form>
