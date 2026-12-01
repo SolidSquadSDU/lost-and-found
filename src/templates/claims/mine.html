@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My claims</h1>
+{% for claim in claims %}
+  <div class="item">
+    <a href="{% url 'claim_detail' claim.id %}">Claim #{{ claim.id }}</a> on
+    <a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a>
+    — {{ claim.status }}
+    {% if claim.status == "APPROVED" %}— bring your ID to collect it.{% endif %}
+  </div>
+{% empty %}
+  <p>You have not claimed any items.</p>
+{% endfor %}
+{% endblock %}

@@ -1,41 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ item.title }}</h1>
-<p><strong>Status:</strong> {{ item.status }}</p>
+{% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" class="photo">{% endif %}
+<p><strong>Status:</strong> {{ item.get_status_display }}</p>
 <p><strong>Location:</strong> {{ item.found_location }}</p>
 <p><strong>Reporter:</strong> {{ item.reporter.username }}</p>
-<p>{{ item.description }}</p>
+<p>{{ item.description|linebreaksbr }}</p>
 
-{% if error %}
-  <p class="err">{{ error }}</p>
-{% endif %}
-
-{% if item.status == "AVAILABLE" and user.is_authenticated and user.id != item.reporter_id %}
+{% if item.status == "AVAILABLE" and user.is_authenticated and user.id != item.reporter_id and not already_claimed %}
   <h2>Claim this item</h2>
-  {# TODO: add proof-of-ownership checklist fields #}
   <form method="post" action="{% url 'create_claim' item.id %}">
     {% csrf_token %}
-    <label>Why is this yours? <textarea name="reason" rows="3" required></textarea></label>
+    {{ claim_form.as_p }}
     <button type="submit">Submit claim</button>
   </form>
 {% elif not user.is_authenticated %}
-  <p><a href="{% url 'login' %}">Log in</a> to claim this item.</p>
+  <p><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to claim this item.</p>
 {% endif %}
 
 {% if claims %}
-  <h2>Claims</h2>
+  <h2>{% if is_reviewer %}Claims{% else %}Your claim{% endif %}</h2>
   {% for claim in claims %}
     <div class="item">
-      #{{ claim.id }} by {{ claim.claimant.username }} — {{ claim.status }}
-      {% if claim.status == "PENDING" and user.id == item.reporter_id %}
-        <form method="post" action="{% url 'approve_claim' claim.id %}" style="display:inline">
-          {% csrf_token %}
-          <button type="submit">Approve</button>
-        </form>
-        <form method="post" action="{% url 'reject_claim' claim.id %}" style="display:inline">
-          {% csrf_token %}
-          <button type="submit">Reject</button>
-        </form>
+      <a href="{% url 'claim_detail' claim.id %}">#{{ claim.id }}</a>
+      by {{ claim.claimant.username }} — {{ claim.status }}
+      {% if claim.status == "PENDING" and is_reviewer %}
+        {% include "claims/_review_buttons.html" %}
       {% endif %}
     </div>
   {% endfor %}

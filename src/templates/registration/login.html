@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Log in</h1>
-{# TODO: replace with University SSO login #}
 {% if form.errors %}
   <p class="err">Invalid username or password.</p>
 {% endif %}
@@ -11,4 +10,5 @@
   <label>Password <input type="password" name="password" required></label>
   <button type="submit">Log in</button>
 </form>
+<p>No account? <a href="{% url 'signup' %}">Sign up</a></p>
 {% endblock %}

@@ -98,3 +98,22 @@ class ApprovalNotificationConsumerTests(TestCase):
         publish_claim_approved(event)
 
         self.assertEqual(self.approved_rows().count(), 1)
+
+
+class DeliveryTests(TestCase):
+    def test_deliver_pending_sends_email_and_marks_rows(self):
+        from django.core import mail
+
+        from notifications.services import deliver_pending
+
+        reporter = User.objects.create_user(username="r", email="r@campus.local")
+        claimant = User.objects.create_user(username="c")  # no email -> FAILED
+        item = report_item(reporter=reporter, title="Wallet", description="d", found_location="Hall")
+        claim = create_claim(item=item, claimant=claimant, reason="Mine")
+        reject_claim(claim)
+
+        self.assertEqual(deliver_pending(), (1, 1))
+        self.assertEqual(mail.outbox[0].to, ["r@campus.local"])
+        rows = NotificationOutbox.objects.filter(claim=claim)
+        self.assertFalse(rows.filter(status=NotificationOutbox.Status.PENDING).exists())
+        self.assertTrue(all(r.processed_at for r in rows))

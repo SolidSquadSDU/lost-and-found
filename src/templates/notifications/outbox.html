@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Notification outbox</h1>
+<p>
+  {% for value, label in statuses %}
+    <a href="?status={{ value }}">{% if value == status %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</a>
+  {% endfor %}
+</p>
+<form method="post" action="{% url 'send_notifications' %}">
+  {% csrf_token %}
+  <button type="submit">Send all pending now</button>
+</form>
+{% for row in rows %}
+  <div class="item">
+    {{ row.get_event_type_display }} —
+    <a href="{% url 'claim_detail' row.claim_id %}">Claim #{{ row.claim_id }}</a> ({{ row.claim.item.title }})
+    — {{ row.status }} — {{ row.created_at|date:"Y-m-d H:i" }}
+  </div>
+{% empty %}
+  <p>Nothing here.</p>
+{% endfor %}
+{% endblock %}

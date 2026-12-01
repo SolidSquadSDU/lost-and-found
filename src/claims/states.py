@@ -28,6 +28,11 @@ class ClaimState:
 class PendingState(ClaimState):
     # State pattern: Pending → Approved
     def approve(self, claim):
+        # Another claim on this item may already have been approved.
+        if claim.item.status != Item.Status.AVAILABLE:
+            raise ClaimTransitionError(
+                f"Item is already {claim.item.status.lower()}; cannot approve another claim."
+            )
         claim.status = claim.Status.APPROVED
         claim.save(update_fields=["status"])
         claim.item.status = Item.Status.CLAIMED
