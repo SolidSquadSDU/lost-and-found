@@ -18,7 +18,7 @@ One coherent flow is implemented: **report a found item → claim it → approve
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "django==6.1.2"
+pip install -r requirements.txt
 python src/manage.py migrate
 python src/manage.py demo_claim_flow
 python src/manage.py runserver
@@ -41,7 +41,23 @@ Notification: CLAIM_CREATED [PENDING]
 Notification: CLAIM_APPROVED [PENDING]
 ```
 
-Frontend is intentionally simple. Remaining work is marked with `TODO` in templates and views (SSO login, photo upload, filters, API routes, tests).
+## Features
+
+- Sign up (`/signup/`) and log in; report found items with an optional photo (jpg/png/gif/webp, ≤ 5 MB).
+- Item list with search, location and status filters, pagination.
+- Claim with reason + proof of ownership. Only the item reporter or staff can approve/reject;
+  approving one claim rejects the other pending claims on that item.
+- Claim page (`/claims/<id>/`) with notification history and handover: the reporter marks the
+  item as returned when the owner collects it (`HandoverTask` → COMPLETED, item → RETURNED).
+- **Claims to review** (your items) and **My claims** pages.
+- Notifications: `python src/manage.py send_notifications` emails every PENDING outbox row and
+  marks it SENT/FAILED (users without email → FAILED). Staff can also do this at `/notifications/`.
+- Read-only JSON API: `/items/api/` (same filters + `page`) and `/items/api/<id>/`.
+
+Production settings come from env vars: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`.
+Uploaded photos are served by Django only when `DEBUG` is on.
+
+Not done yet: University SSO login (needs the IdP details) and a campus map picker.
 
 ## Claim approval event
 
@@ -77,7 +93,9 @@ lost-and-found/
     ├── lostandfound/
     ├── items/
     ├── claims/
-    └── notifications/
+    ├── notifications/
+    ├── audit/            # ClaimApproved audit log
+    └── claim_stats/      # daily approved-claims counter
 ```
 
 ## Architecture notes
