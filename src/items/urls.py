@@ -6,5 +6,6 @@ urlpatterns = [
     path("", views.item_list, name="item_list"),
     path("report/", views.report_item_view, name="report_item"),
     path("<int:item_id>/", views.item_detail, name="item_detail"),
-    # TODO: add JSON API routes for mobile clients
+    path("api/", views.item_list_api, name="item_list_api"),
+    path("api/<int:item_id>/", views.item_detail_api, name="item_detail_api"),
 ]
