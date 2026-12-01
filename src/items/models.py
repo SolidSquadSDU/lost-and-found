@@ -1,6 +1,6 @@
-from django.db import models
 from django.conf import settings
-# Create your models here.
+from django.core.validators import FileExtensionValidator
+from django.db import models
 
 class Item(models.Model):
 
@@ -20,6 +20,13 @@ class Item(models.Model):
     description = models.TextField()
 
     found_location = models.CharField(max_length=200)
+
+    # shortcut: extension check only (no Pillow); switch to ImageField if images must be verified.
+    photo = models.FileField(
+        upload_to="items/",
+        blank=True,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "gif", "webp"])],
+    )
 
     status = models.CharField(
         max_length=20,
