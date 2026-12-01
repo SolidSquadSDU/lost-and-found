@@ -22,6 +22,9 @@ class Claim(models.Model):
 
     reason = models.TextField()
 
+    # Details only the real owner would know (contents, marks, serial number).
+    proof_details = models.TextField(blank=True)
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
