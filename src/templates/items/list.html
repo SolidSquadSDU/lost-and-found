@@ -1,35 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Found items</h1>
-<form method="get" class="filters">
-  <input name="q" value="{{ filters.q }}" placeholder="Search title or description" aria-label="Search">
-  <input name="location" value="{{ filters.location }}" placeholder="Location" aria-label="Location">
-  <select name="status" aria-label="Status">
-    <option value="">Any status</option>
-    {% for value, label in statuses %}
-      <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">Filter</button>
-  <a href="{% url 'item_list' %}">Reset</a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 m-0">Found items</h1>
+  <span class="text-secondary small">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}</span>
+</div>
+
+<form method="get" class="row g-2 mb-4">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Search title or description" aria-label="Search"></div>
+  <div class="col-md-3"><input class="form-control" name="location" value="{{ filters.location }}" placeholder="Location" aria-label="Location"></div>
+  <div class="col-md-2">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-dark flex-grow-1">Filter</button>
+    <a href="{% url 'item_list' %}" class="btn btn-outline-secondary" title="Reset filters">&times;</a>
+  </div>
 </form>
 
-{% for item in page %}
-  <div class="item">
-    {% if item.photo %}<img src="{{ item.photo.url }}" alt="" class="thumb">{% endif %}
-    <a href="{% url 'item_detail' item.id %}"><strong>{{ item.title }}</strong></a>
-    — {{ item.get_status_display }} — {{ item.found_location }}
-    <small>({{ item.created_at|date:"Y-m-d" }})</small>
-  </div>
-{% empty %}
-  <p>No items found.</p>
-{% endfor %}
+<div class="list-group shadow-sm">
+  {% for item in page %}
+    <a href="{% url 'item_detail' item.id %}" class="list-group-item list-group-item-action d-flex gap-3 align-items-center py-3">
+      {% if item.photo %}
+        <img src="{{ item.photo.url }}" alt="" class="thumb rounded">
+      {% else %}
+        <div class="thumb-empty rounded bg-light border d-flex align-items-center justify-content-center text-secondary text-center" style="font-size:.7rem;line-height:1.1">No<br>photo</div>
+      {% endif %}
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ item.title }}</div>
+        <div class="small text-secondary">{{ item.found_location }} · {{ item.created_at|date:"d M Y" }}</div>
+      </div>
+      {% include "_status_badge.html" with status=item.status label=item.get_status_display %}
+    </a>
+  {% empty %}
+    <div class="list-group-item text-center text-secondary py-5">No items found.</div>
+  {% endfor %}
+</div>
 
 {% if page.paginator.num_pages > 1 %}
-  <p>
-    {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">&larr; Previous</a>{% endif %}
-    Page {{ page.number }} of {{ page.paginator.num_pages }}
-    {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
-  </p>
+  <nav class="mt-4" aria-label="Pages">
+    <ul class="pagination justify-content-center">
+      <li class="page-item {% if not page.has_previous %}disabled{% endif %}">
+        <a class="page-link" href="{% if page.has_previous %}?{{ query }}&page={{ page.previous_page_number }}{% else %}#{% endif %}">&larr; Previous</a>
+      </li>
+      <li class="page-item disabled"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+      <li class="page-item {% if not page.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{% if page.has_next %}?{{ query }}&page={{ page.next_page_number }}{% else %}#{% endif %}">Next &rarr;</a>
+      </li>
+    </ul>
+  </nav>
 {% endif %}
 {% endblock %}

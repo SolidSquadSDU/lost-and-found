@@ -1,33 +1,55 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ item.title }}</h1>
-{% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" class="photo">{% endif %}
-<p><strong>Status:</strong> {{ item.get_status_display }}</p>
-<p><strong>Location:</strong> {{ item.found_location }}</p>
-<p><strong>Reporter:</strong> {{ item.reporter.username }}</p>
-<p>{{ item.description|linebreaksbr }}</p>
+<a href="{% url 'item_list' %}" class="small text-decoration-none">&larr; All items</a>
+
+<div class="card shadow-sm mt-2 mb-4">
+  {% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" class="card-img-top photo bg-light">{% endif %}
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h1 class="h3 card-title">{{ item.title }}</h1>
+      {% include "_status_badge.html" with status=item.status label=item.get_status_display %}
+    </div>
+    <p class="card-text">{{ item.description|linebreaksbr }}</p>
+    <dl class="row small mb-0">
+      <dt class="col-sm-3 text-secondary">Found at</dt><dd class="col-sm-9">{{ item.found_location }}</dd>
+      <dt class="col-sm-3 text-secondary">Reported by</dt><dd class="col-sm-9">{{ item.reporter.username }}</dd>
+      <dt class="col-sm-3 text-secondary">Date</dt><dd class="col-sm-9">{{ item.created_at|date:"d M Y, H:i" }}</dd>
+    </dl>
+  </div>
+</div>
 
 {% if item.status == "AVAILABLE" and user.is_authenticated and user.id != item.reporter_id and not already_claimed %}
-  <h2>Claim this item</h2>
-  <form method="post" action="{% url 'create_claim' item.id %}">
-    {% csrf_token %}
-    {{ claim_form.as_p }}
-    <button type="submit">Submit claim</button>
-  </form>
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h2 class="h5">Is this yours? Claim it</h2>
+      <form method="post" action="{% url 'create_claim' item.id %}">
+        {% csrf_token %}
+        {{ claim_form.as_p }}
+        <button type="submit" class="btn btn-primary">Submit claim</button>
+      </form>
+    </div>
+  </div>
 {% elif not user.is_authenticated %}
-  <p><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to claim this item.</p>
+  <div class="alert alert-light border">
+    <a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to claim this item.
+  </div>
 {% endif %}
 
 {% if claims %}
-  <h2>{% if is_reviewer %}Claims{% else %}Your claim{% endif %}</h2>
-  {% for claim in claims %}
-    <div class="item">
-      <a href="{% url 'claim_detail' claim.id %}">#{{ claim.id }}</a>
-      by {{ claim.claimant.username }} — {{ claim.status }}
-      {% if claim.status == "PENDING" and is_reviewer %}
-        {% include "claims/_review_buttons.html" %}
-      {% endif %}
-    </div>
-  {% endfor %}
+  <h2 class="h5">{% if is_reviewer %}Claims{% else %}Your claim{% endif %}</h2>
+  <div class="list-group shadow-sm">
+    {% for claim in claims %}
+      <div class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div>
+          <a href="{% url 'claim_detail' claim.id %}">Claim #{{ claim.id }}</a>
+          <span class="text-secondary">by {{ claim.claimant.username }}</span>
+          {% include "_status_badge.html" with status=claim.status label=claim.get_status_display %}
+        </div>
+        {% if claim.status == "PENDING" and is_reviewer %}
+          {% include "claims/_review_buttons.html" %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
 {% endif %}
 {% endblock %}
