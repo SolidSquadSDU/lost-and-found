@@ -1,9 +1,11 @@
 from django import forms
 
+from lostandfound.forms import BootstrapFormMixin
+
 from .models import Claim
 
 
-class ClaimForm(forms.ModelForm):
+class ClaimForm(BootstrapFormMixin, forms.ModelForm):
     reason = forms.CharField(
         label="Why is this yours?",
         min_length=10,
