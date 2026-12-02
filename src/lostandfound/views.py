@@ -4,8 +4,10 @@ from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect, render
 
+from .forms import BootstrapFormMixin
 
-class SignupForm(UserCreationForm):
+
+class SignupForm(BootstrapFormMixin, UserCreationForm):
     email = forms.EmailField(required=True, help_text="Claim updates are sent here.")
 
     class Meta(UserCreationForm.Meta):

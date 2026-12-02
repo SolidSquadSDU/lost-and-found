@@ -1,11 +1,13 @@
 from django import forms
 
+from lostandfound.forms import BootstrapFormMixin
+
 from .models import Item
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
-class ItemForm(forms.ModelForm):
+class ItemForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Item
         fields = ["title", "description", "found_location", "photo"]

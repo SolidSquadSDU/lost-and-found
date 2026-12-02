@@ -1,14 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>My claims</h1>
-{% for claim in claims %}
-  <div class="item">
-    <a href="{% url 'claim_detail' claim.id %}">Claim #{{ claim.id }}</a> on
-    <a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a>
-    — {{ claim.status }}
-    {% if claim.status == "APPROVED" %}— bring your ID to collect it.{% endif %}
-  </div>
-{% empty %}
-  <p>You have not claimed any items.</p>
-{% endfor %}
+<h1 class="h3 mb-3">My claims</h1>
+<div class="list-group shadow-sm">
+  {% for claim in claims %}
+    <a href="{% url 'claim_detail' claim.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+      <div>
+        <div class="fw-semibold">{{ claim.item.title }}</div>
+        <div class="small text-secondary">
+          Claim #{{ claim.id }} · {{ claim.created_at|date:"d M Y" }}
+          {% if claim.status == "APPROVED" %}· bring your ID to collect it{% endif %}
+        </div>
+      </div>
+      {% include "_status_badge.html" with status=claim.status label=claim.get_status_display %}
+    </a>
+  {% empty %}
+    <div class="list-group-item text-center text-secondary py-5">You have not claimed any items.</div>
+  {% endfor %}
+</div>
 {% endblock %}

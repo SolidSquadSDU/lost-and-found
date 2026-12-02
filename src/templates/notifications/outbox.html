@@ -1,22 +1,30 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Notification outbox</h1>
-<p>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 m-0">Notification outbox</h1>
+  <form method="post" action="{% url 'send_notifications' %}" class="m-0">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary btn-sm">Send all pending now</button>
+  </form>
+</div>
+<ul class="nav nav-pills mb-3">
   {% for value, label in statuses %}
-    <a href="?status={{ value }}">{% if value == status %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</a>
+    <li class="nav-item"><a class="nav-link {% if value == status %}active{% endif %}" href="?status={{ value }}">{{ label }}</a></li>
   {% endfor %}
-</p>
-<form method="post" action="{% url 'send_notifications' %}">
-  {% csrf_token %}
-  <button type="submit">Send all pending now</button>
-</form>
-{% for row in rows %}
-  <div class="item">
-    {{ row.get_event_type_display }} —
-    <a href="{% url 'claim_detail' row.claim_id %}">Claim #{{ row.claim_id }}</a> ({{ row.claim.item.title }})
-    — {{ row.status }} — {{ row.created_at|date:"Y-m-d H:i" }}
-  </div>
-{% empty %}
-  <p>Nothing here.</p>
-{% endfor %}
+</ul>
+<div class="list-group shadow-sm">
+  {% for row in rows %}
+    <div class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        {{ row.get_event_type_display }} ·
+        <a href="{% url 'claim_detail' row.claim_id %}">Claim #{{ row.claim_id }}</a>
+        <span class="text-secondary">({{ row.claim.item.title }})</span>
+        <div class="small text-secondary">{{ row.created_at|date:"d M Y, H:i" }}</div>
+      </div>
+      {% include "_status_badge.html" with status=row.status label=row.get_status_display %}
+    </div>
+  {% empty %}
+    <div class="list-group-item text-center text-secondary py-5">Nothing here.</div>
+  {% endfor %}
+</div>
 {% endblock %}

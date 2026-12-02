@@ -1,39 +1,57 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Claim #{{ claim.id }} — {{ claim.status }}</h1>
-<p><strong>Item:</strong> <a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a> ({{ claim.item.status }})</p>
-<p><strong>Claimant:</strong> {{ claim.claimant.username }}</p>
-<p><strong>Submitted:</strong> {{ claim.created_at|date:"Y-m-d H:i" }}</p>
-<h2>Reason</h2>
-<p>{{ claim.reason|linebreaksbr }}</p>
-{% if claim.proof_details %}
-  <h2>Proof of ownership</h2>
-  <p>{{ claim.proof_details|linebreaksbr }}</p>
-{% endif %}
+<a href="{% url 'item_detail' claim.item_id %}" class="small text-decoration-none">&larr; {{ claim.item.title }}</a>
 
-{% if can_review and claim.status == "PENDING" %}
-  {% include "claims/_review_buttons.html" %}
-{% endif %}
+<div class="card shadow-sm mt-2 mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h1 class="h4">Claim #{{ claim.id }}</h1>
+      {% include "_status_badge.html" with status=claim.status label=claim.get_status_display %}
+    </div>
+    <dl class="row small">
+      <dt class="col-sm-3 text-secondary">Item</dt>
+      <dd class="col-sm-9"><a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a> {% include "_status_badge.html" with status=claim.item.status label=claim.item.get_status_display %}</dd>
+      <dt class="col-sm-3 text-secondary">Claimant</dt><dd class="col-sm-9">{{ claim.claimant.username }}</dd>
+      <dt class="col-sm-3 text-secondary">Submitted</dt><dd class="col-sm-9">{{ claim.created_at|date:"d M Y, H:i" }}</dd>
+    </dl>
+    <h2 class="h6 text-secondary">Reason</h2>
+    <p>{{ claim.reason|linebreaksbr }}</p>
+    {% if claim.proof_details %}
+      <h2 class="h6 text-secondary">Proof of ownership</h2>
+      <p>{{ claim.proof_details|linebreaksbr }}</p>
+    {% endif %}
+    {% if can_review and claim.status == "PENDING" %}
+      {% include "claims/_review_buttons.html" %}
+    {% endif %}
+  </div>
+</div>
 
 {% if handover %}
-  <h2>Handover</h2>
-  <p>Status: {{ handover.status }} (approved {{ handover.approved_at|date:"Y-m-d H:i" }})</p>
-  {% if can_review and handover.status == "PENDING" %}
-    <form method="post" action="{% url 'complete_handover' claim.id %}">
-      {% csrf_token %}
-      <button type="submit">Owner collected the item — mark returned</button>
-    </form>
-  {% endif %}
+  <div class="card shadow-sm mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <h2 class="h5 mb-1">Handover {% include "_status_badge.html" with status=handover.status label=handover.get_status_display %}</h2>
+        <div class="small text-secondary">Approved {{ handover.approved_at|date:"d M Y, H:i" }}</div>
+      </div>
+      {% if can_review and handover.status == "PENDING" %}
+        <form method="post" action="{% url 'complete_handover' claim.id %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Owner collected it — mark returned</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
 {% endif %}
 
-<h2>Notification history</h2>
-{% for note in notifications %}
-  <div class="item">
-    {{ note.get_event_type_display }} — {{ note.status }}
-    — created {{ note.created_at|date:"Y-m-d H:i" }}
-    {% if note.processed_at %}, processed {{ note.processed_at|date:"Y-m-d H:i" }}{% endif %}
-  </div>
-{% empty %}
-  <p>No notifications yet.</p>
-{% endfor %}
+<h2 class="h5">Notification history</h2>
+<ul class="list-group shadow-sm">
+  {% for note in notifications %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ note.get_event_type_display }} <span class="small text-secondary">· {{ note.created_at|date:"d M, H:i" }}</span></span>
+      {% include "_status_badge.html" with status=note.status label=note.get_status_display %}
+    </li>
+  {% empty %}
+    <li class="list-group-item text-secondary">No notifications yet.</li>
+  {% endfor %}
+</ul>
 {% endblock %}
