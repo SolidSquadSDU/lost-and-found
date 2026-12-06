@@ -1,0 +1,18 @@
+<a href="{% url 'item_detail' item.id %}" class="list-group-item list-group-item-action d-flex gap-3 align-items-center py-3">
+  {% if item.photo %}
+    <img src="{{ item.photo.url }}" alt="" class="thumb rounded">
+  {% else %}
+    <div class="thumb-empty rounded bg-light border d-flex align-items-center justify-content-center text-secondary text-center" style="font-size:.7rem;line-height:1.1">No<br>photo</div>
+  {% endif %}
+  <div class="flex-grow-1">
+    <div class="fw-semibold">{{ item.title }}</div>
+    <div class="small text-secondary">
+      {{ item.get_category_display }} · {{ item.get_building_display }} · {{ item.occurred_at|date:"d M Y" }}
+      {% if item.held_by_security %}· <span class="text-success">at security desk</span>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex flex-column align-items-end gap-1">
+    {% include "items/_kind_badge.html" %}
+    {% include "_status_badge.html" with status=item.status label=item.get_status_display %}
+  </div>
+</a>
