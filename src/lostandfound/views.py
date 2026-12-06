@@ -1,24 +1,33 @@
-from django import forms
-from django.contrib import messages
-from django.contrib.auth import login
-from django.contrib.auth.forms import UserCreationForm
-from django.shortcuts import redirect, render
+import logging
 
-from .forms import BootstrapFormMixin
+from django.db import DatabaseError, connection
+from django.http import JsonResponse
 
+from notifications.services import queue_metrics
 
-class SignupForm(BootstrapFormMixin, UserCreationForm):
-    email = forms.EmailField(required=True, help_text="Claim updates are sent here.")
+logger = logging.getLogger("lostandfound.health")
 
-    class Meta(UserCreationForm.Meta):
-        fields = ("username", "email")
+# Notification provider outage tolerated by the requirements (Scenario 2).
+STUCK_QUEUE_MINUTES = 15
 
 
-def signup_view(request):
-    form = SignupForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = form.save()
-        login(request, user)
-        messages.success(request, f"Welcome, {user.username}!")
-        return redirect("item_list")
-    return render(request, "registration/signup.html", {"form": form})
+def health_view(request):
+    """Health check for an uptime monitor: database + notification queue."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        queue = queue_metrics()
+    except DatabaseError:
+        logger.exception("health.database_down")
+        return JsonResponse({"status": "down", "database": "error"}, status=503)
+
+    degraded = queue["oldest_pending_minutes"] > STUCK_QUEUE_MINUTES
+    if degraded:
+        logger.warning("health.notifications_stuck oldest_pending_minutes=%s", queue["oldest_pending_minutes"])
+    return JsonResponse(
+        {
+            "status": "degraded" if degraded else "ok",
+            "database": "ok",
+            "notifications": queue,
+        }
+    )
