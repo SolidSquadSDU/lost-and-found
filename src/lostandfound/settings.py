@@ -21,10 +21,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or 'django-insecure-tf^*4mm@kqv^_11c9hg8(16@!p==1o^m^i&bf#$r8=vgc8gu)5'
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+
+# Secrets come only from environment variables. The fallback is for local development
+# and is refused when DEBUG is off, so a real deployment cannot run with it.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0.')
+    SECRET_KEY = 'local-development-only-not-secret'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
@@ -44,6 +52,8 @@ INSTALLED_APPS = [
     'notifications',
     'audit',
     'claim_stats',
+    'accounts',
+    'fake_sso',
 ]
 
 MIDDLEWARE = [
@@ -139,5 +149,31 @@ LOGOUT_REDIRECT_URL = 'item_list'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+
+# University SSO (CON-1: no local passwords or registration).
+# Defaults point at the bundled fake SSO; set these env vars for the real SDU SSO.
+SSO_AUTHORIZE_URL = os.environ.get('SSO_AUTHORIZE_URL', '/sso/authorize/')
+SSO_SHARED_SECRET = os.environ.get('SSO_SHARED_SECRET') or SECRET_KEY + '-sso'
+
+
+# Observability: structured-enough console logs for the web process and the worker.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'loggers': {
+        # 403/404/500 responses are logged here by Django.
+        'django.request': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        # Our own business and failure events.
+        'lostandfound': {'handlers': ['console'], 'level': os.environ.get('APP_LOG_LEVEL', 'INFO')},
     },
 }

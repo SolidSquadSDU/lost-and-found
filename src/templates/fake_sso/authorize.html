@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDU Single Sign-On</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-dark-subtle d-flex align-items-center min-vh-100">
+  <main class="container" style="max-width: 440px">
+    <div class="card shadow">
+      <div class="card-body p-4">
+        <div class="text-center mb-3">
+          <div class="fw-bold fs-4 text-primary">SDU</div>
+          <div class="text-secondary small">University Single Sign-On</div>
+        </div>
+        <div class="alert alert-warning small py-2">Fake SSO for the demo. No passwords: pick a university account.</div>
+        {% if error %}
+          <div class="alert alert-danger">{{ error }}</div>
+        {% else %}
+          <p class="small mb-2"><strong>Campus Lost &amp; Found</strong> wants to sign you in.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="redirect_uri" value="{{ redirect_uri }}">
+            <input type="hidden" name="state" value="{{ state }}">
+            <div class="list-group mb-3">
+              {% for id, acc in accounts %}
+                <label class="list-group-item d-flex gap-2 align-items-center">
+                  <input class="form-check-input" type="radio" name="account_id" value="{{ id }}" {% if forloop.first %}checked{% endif %}>
+                  <span class="flex-grow-1">{{ acc.first_name }} {{ acc.last_name }} <span class="text-secondary small">({{ acc.username }})</span></span>
+                  <span class="badge text-bg-light border">{{ acc.role }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Continue</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>
