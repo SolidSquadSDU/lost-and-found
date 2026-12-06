@@ -1,8 +1,16 @@
 # Claim approval event
 
-The project publishes one business event, `ClaimApproved`, and implements one
-consumer, `HandoverTaskConsumer`. Teammates can subscribe their own consumers to
-the same publisher. No message broker is required.
+The project publishes one business event, `ClaimApproved`. Four consumers
+subscribe to it, each protected against duplicate delivery:
+
+| Consumer | Module | Effect |
+| --- | --- | --- |
+| `HandoverTaskConsumer` | `claims` | Creates the handover task for campus security |
+| `ApprovalNotificationConsumer` | `notifications` | Queues the CLAIM_APPROVED notification |
+| `ApprovalAuditConsumer` | `audit` | Writes an audit record |
+| `ApprovedClaimsStatisticsConsumer` | `claim_stats` | Increments the daily approved-claims counter |
+
+No message broker is required.
 
 ## Event and publisher
 
