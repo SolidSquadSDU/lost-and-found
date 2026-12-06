@@ -10,20 +10,23 @@ from notifications.models import NotificationOutbox
 from .events import ClaimApproved
 from .models import Claim, HandoverTask
 from .publishers import publish_claim_approved
-from .states import ClaimTransitionError, get_claim_state
+from .states import get_claim_state
 
 
 def can_review_claim(user, claim):
-    """Only the item's reporter or staff may approve, reject or hand over."""
-    return user.is_staff or claim.item.reporter_id == user.id
+    """Only campus security (staff) approves, rejects and hands over items."""
+    return user.is_staff
 
 
 def can_view_claim(user, claim):
+    """Security and the claimant; the finder does not see who claimed (privacy)."""
     return can_review_claim(user, claim) or claim.claimant_id == user.id
 
 
 @transaction.atomic
-def create_claim(*, item, claimant, reason, proof_details=""):
+def create_claim(*, item, claimant, reason, proof_details="", proof_file=None):
+    if item.kind != Item.Kind.FOUND:
+        raise ValidationError("Only found items can be claimed.")
     if item.status != Item.Status.AVAILABLE:
         raise ValidationError("Only available items can be claimed.")
     if item.reporter_id == claimant.id:
@@ -37,6 +40,7 @@ def create_claim(*, item, claimant, reason, proof_details=""):
             claimant=claimant,
             reason=reason,
             proof_details=proof_details,
+            proof_file=proof_file or "",
             status=Claim.Status.PENDING,
         )
     except IntegrityError:  # concurrent duplicate submit
@@ -84,13 +88,9 @@ def reject_claim(claim):
 
 
 @transaction.atomic
-def complete_handover(task):
-    """The owner collected the item: close the task and mark the item returned."""
-    if task.status != HandoverTask.Status.PENDING:
-        raise ClaimTransitionError("Handover is already completed.")
-    task.status = HandoverTask.Status.COMPLETED
-    task.save(update_fields=["status"])
-    item = task.claim.item
-    item.status = Item.Status.RETURNED
-    item.save(update_fields=["status"])
-    return task
+def complete_handover(claim):
+    """Security hands the item to its owner: claim HANDED_OVER, item RETURNED."""
+    # State pattern: only an approved claim can be handed over
+    claim = get_claim_state(claim).hand_over(claim)
+    HandoverTask.objects.filter(claim=claim).update(status=HandoverTask.Status.COMPLETED)
+    return claim

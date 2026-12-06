@@ -8,7 +8,8 @@
         <div class="fw-semibold">{{ claim.item.title }}</div>
         <div class="small text-secondary">
           Claim #{{ claim.id }} · {{ claim.created_at|date:"d M Y" }}
-          {% if claim.status == "APPROVED" %}· bring your ID to collect it{% endif %}
+          {% if claim.status == "APPROVED" %}· bring your ID to the security desk{% endif %}
+          {% if claim.collected_at %}· collected {{ claim.collected_at|date:"d M Y" }}{% endif %}
         </div>
       </div>
       {% include "_status_badge.html" with status=claim.status label=claim.get_status_display %}
