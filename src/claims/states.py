@@ -2,8 +2,11 @@
 State pattern for claim lifecycle.
 
 Problem: approve/reject behavior depends on the current claim status.
-Participants: ClaimState, PendingState, ApprovedState, RejectedState, get_claim_state.
+Participants: ClaimState, PendingState, ApprovedState, RejectedState, HandedOverState,
+get_claim_state.
 """
+
+from django.utils import timezone
 
 from items.models import Item
 
@@ -22,6 +25,11 @@ class ClaimState:
     def reject(self, claim):
         raise ClaimTransitionError(
             f"Cannot reject a claim in status {claim.status}."
+        )
+
+    def hand_over(self, claim):
+        raise ClaimTransitionError(
+            f"Cannot hand over a claim in status {claim.status}."
         )
 
 
@@ -47,10 +55,21 @@ class PendingState(ClaimState):
 
 
 class ApprovedState(ClaimState):
-    pass
+    # State pattern: Approved → Handed over (owner collected the item)
+    def hand_over(self, claim):
+        claim.status = claim.Status.HANDED_OVER
+        claim.collected_at = timezone.now()
+        claim.save(update_fields=["status", "collected_at"])
+        claim.item.status = Item.Status.RETURNED
+        claim.item.save(update_fields=["status"])
+        return claim
 
 
 class RejectedState(ClaimState):
+    pass
+
+
+class HandedOverState(ClaimState):
     pass
 
 
@@ -60,5 +79,6 @@ def get_claim_state(claim):
         claim.Status.PENDING: PendingState(),
         claim.Status.APPROVED: ApprovedState(),
         claim.Status.REJECTED: RejectedState(),
+        claim.Status.HANDED_OVER: HandedOverState(),
     }
     return states[claim.status]

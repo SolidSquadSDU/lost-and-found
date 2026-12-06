@@ -9,7 +9,7 @@
     body { background: #f6f7f9; }
     .thumb { width: 56px; height: 56px; object-fit: cover; }
     .thumb-empty { width: 56px; height: 56px; }
-    .photo { max-height: 360px; object-fit: contain; }
+    .photo { height: 220px; max-width: 100%; object-fit: cover; }
     .errorlist { list-style: none; padding: 0; margin: .25rem 0 0; color: var(--bs-danger); font-size: .875em; }
     form p { margin-bottom: 1rem; }
     form p label { display: block; margin-bottom: .25rem; font-weight: 500; }
@@ -29,22 +29,24 @@
         <ul class="navbar-nav me-auto">
           <li class="nav-item"><a class="nav-link" href="{% url 'item_list' %}">Items</a></li>
           {% if user.is_authenticated %}
-            <li class="nav-item"><a class="nav-link" href="{% url 'pending_claims' %}">Claims to review</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'my_claims' %}">My claims</a></li>
-            {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'notification_outbox' %}">Outbox</a></li>{% endif %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'inbox' %}">Inbox</a></li>
+            {% if user.is_staff %}
+              <li class="nav-item"><a class="nav-link" href="{% url 'pending_claims' %}">Claims to review</a></li>
+              <li class="nav-item"><a class="nav-link" href="{% url 'notification_outbox' %}">Outbox</a></li>
+            {% endif %}
           {% endif %}
         </ul>
         <div class="d-flex align-items-center gap-2">
-          <a class="btn btn-primary btn-sm" href="{% url 'report_item' %}">+ Report found item</a>
+          <a class="btn btn-primary btn-sm" href="{% url 'report_item' %}">+ Report lost / found item</a>
           {% if user.is_authenticated %}
-            <span class="text-secondary small">{{ user.username }}</span>
+            <span class="text-secondary small">{{ user.username }}{% if user.is_staff %} · security{% endif %}</span>
             <form method="post" action="{% url 'logout' %}" class="m-0">
               {% csrf_token %}
               <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
             </form>
           {% else %}
-            <a class="btn btn-outline-secondary btn-sm" href="{% url 'login' %}">Log in</a>
-            <a class="btn btn-link btn-sm" href="{% url 'signup' %}">Sign up</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Sign in with SDU</a>
           {% endif %}
         </div>
       </div>

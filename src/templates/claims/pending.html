@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1 class="h3 mb-3">Claims to review</h1>
+<p class="text-secondary small">Pending claims to verify and approved claims waiting for the owner to collect the item.</p>
 <div class="list-group shadow-sm">
   {% for claim in claims %}
     <div class="list-group-item py-3">
@@ -9,13 +10,21 @@
           <a href="{% url 'claim_detail' claim.id %}" class="fw-semibold">Claim #{{ claim.id }}</a>
           on <a href="{% url 'item_detail' claim.item_id %}">{{ claim.item.title }}</a>
           <span class="text-secondary">by {{ claim.claimant.username }}</span>
+          {% include "_status_badge.html" with status=claim.status label=claim.get_status_display %}
         </div>
-        {% include "claims/_review_buttons.html" %}
+        {% if claim.status == "PENDING" %}
+          {% include "claims/_review_buttons.html" %}
+        {% else %}
+          <form method="post" action="{% url 'complete_handover' claim.id %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Mark handed over</button>
+          </form>
+        {% endif %}
       </div>
       <p class="mb-0 mt-2 text-secondary small">{{ claim.reason }}</p>
     </div>
   {% empty %}
-    <div class="list-group-item text-center text-secondary py-5">No pending claims on your items.</div>
+    <div class="list-group-item text-center text-secondary py-5">No claims to review.</div>
   {% endfor %}
 </div>
 {% endblock %}

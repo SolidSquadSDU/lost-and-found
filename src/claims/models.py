@@ -1,12 +1,19 @@
-from django.db import models
 from django.conf import settings
-# Create your models here.
+from django.core.files.storage import FileSystemStorage
+from django.core.validators import FileExtensionValidator
+from django.db import models
+
+def private_storage():
+    """Proof files are personal: kept outside MEDIA_ROOT, served only via an access-checked view."""
+    return FileSystemStorage(location=settings.BASE_DIR / "private")
+
 
 class Claim(models.Model):
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pending"
         APPROVED = "APPROVED", "Approved"
         REJECTED = "REJECTED", "Rejected"
+        HANDED_OVER = "HANDED_OVER", "Handed over"
 
     item = models.ForeignKey(
         "items.Item",
@@ -24,6 +31,17 @@ class Claim(models.Model):
 
     # Details only the real owner would know (contents, marks, serial number).
     proof_details = models.TextField(blank=True)
+
+    # Optional uploaded proof: photo with the item, receipt, document scan.
+    proof_file = models.FileField(
+        upload_to="claims/",
+        storage=private_storage,
+        blank=True,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "gif", "webp", "pdf"])],
+    )
+
+    # When the owner collected the item from security.
+    collected_at = models.DateTimeField(null=True, blank=True)
 
     status = models.CharField(
         max_length=20,

@@ -19,11 +19,10 @@ class Command(BaseCommand):
             username="claimant",
             defaults={"email": "claimant@campus.local"},
         )
-        # Password for the simple login UI (not for production)
-        reporter.set_password("pass123")
-        reporter.save(update_fields=["password"])
-        claimant.set_password("pass123")
-        claimant.save(update_fields=["password"])
+        # Sign-in is SSO only (CON-1), so demo users have no password.
+        for user in (reporter, claimant):
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
 
         item = report_item(
             reporter=reporter,

@@ -117,3 +117,58 @@ class DeliveryTests(TestCase):
         rows = NotificationOutbox.objects.filter(claim=claim)
         self.assertFalse(rows.filter(status=NotificationOutbox.Status.PENDING).exists())
         self.assertTrue(all(r.processed_at for r in rows))
+
+
+class InboxTests(TestCase):
+    def test_inbox_shows_only_letters_for_user(self):
+        from django.urls import reverse
+
+        reporter = User.objects.create_user(username="r", password="p")
+        claimant = User.objects.create_user(username="c", password="p")
+        item = report_item(reporter=reporter, title="Wallet", description="d", found_location="Hall")
+        claim = create_claim(item=item, claimant=claimant, reason="Mine")
+        reject_claim(claim)
+
+        self.client.force_login(reporter)
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "New claim on Wallet")
+        self.assertNotContains(response, "rejected")
+
+        self.client.force_login(claimant)
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "Your claim was rejected")
+        self.assertNotContains(response, "New claim")
+
+
+class WorkerRetryTests(TestCase):
+    def test_provider_outage_keeps_row_pending_then_sends(self):
+        from notifications.services import MAX_ATTEMPTS, deliver_pending
+
+        reporter = User.objects.create_user(username="r", email="r@campus.local")
+        claimant = User.objects.create_user(username="c", email="c@campus.local")
+        item = report_item(reporter=reporter, title="Wallet", description="d", found_location="Hall")
+        create_claim(item=item, claimant=claimant, reason="Mine")  # reporting works during outage
+        row = NotificationOutbox.objects.get()
+
+        with patch("notifications.services.send_mail", side_effect=ConnectionError("SMTP down")):
+            deliver_pending()
+        row.refresh_from_db()
+        self.assertEqual(row.status, NotificationOutbox.Status.PENDING)
+        self.assertEqual(row.attempts, 1)
+        self.assertIn("SMTP down", row.last_error)
+
+        deliver_pending()  # provider is back
+        row.refresh_from_db()
+        self.assertEqual(row.status, NotificationOutbox.Status.SENT)
+
+    def test_gives_up_after_max_attempts(self):
+        from notifications.services import MAX_ATTEMPTS, deliver_pending
+
+        reporter = User.objects.create_user(username="r", email="r@campus.local")
+        claimant = User.objects.create_user(username="c")
+        item = report_item(reporter=reporter, title="Wallet", description="d", found_location="Hall")
+        create_claim(item=item, claimant=claimant, reason="Mine")
+        with patch("notifications.services.send_mail", side_effect=ConnectionError("down")):
+            for _ in range(MAX_ATTEMPTS):
+                deliver_pending()
+        self.assertEqual(NotificationOutbox.objects.get().status, NotificationOutbox.Status.FAILED)
