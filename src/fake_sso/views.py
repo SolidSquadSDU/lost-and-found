@@ -6,12 +6,13 @@ the app exactly like an external IdP would: browser redirect in, signed token ou
 
 from urllib.parse import urlencode
 
+from django.contrib.auth.hashers import check_password
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.sso_client import issue_token
 
-from .directory import ACCOUNTS
+from .directory import DEMO_PASSWORD_HASH, find_account
 
 
 def authorize_view(request):
@@ -21,14 +22,20 @@ def authorize_view(request):
     if not url_has_allowed_host_and_scheme(redirect_uri, allowed_hosts={request.get_host()}):
         return render(request, "fake_sso/authorize.html", {"error": "Unknown application."}, status=400)
 
+    error = ""
+    login = ""
     if request.method == "POST":
-        account = ACCOUNTS.get(request.POST.get("account_id", ""))
-        if account:
+        login = request.POST.get("login", "")
+        account = find_account(login)
+        # Always run the hash check so a wrong login and a wrong password take the same time.
+        password_ok = check_password(request.POST.get("password", ""), DEMO_PASSWORD_HASH)
+        if account and password_ok:
             sep = "&" if "?" in redirect_uri else "?"
             return redirect(f"{redirect_uri}{sep}{urlencode({'token': issue_token(account), 'state': state})}")
+        error = "Invalid university login or password."
 
     return render(
         request,
         "fake_sso/authorize.html",
-        {"accounts": ACCOUNTS.items(), "redirect_uri": redirect_uri, "state": state},
+        {"redirect_uri": redirect_uri, "state": state, "login_error": error, "login": login},
     )
