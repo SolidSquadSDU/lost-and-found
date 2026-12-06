@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-1">
+  <h1 class="h3 m-0">Inbox</h1>
+  <span class="text-secondary small">{{ letters|length }} letter{{ letters|length|pluralize }}</span>
+</div>
+<p class="text-secondary small mb-3">
+  Demo mailbox: these are the emails the site sends to {{ user.email|default:user.username }}. No real email is sent.
+</p>
+<div class="list-group shadow-sm">
+  {% for row, subject, body in letters %}
+    <a href="{% url 'claim_detail' row.claim_id %}" class="list-group-item list-group-item-action py-3">
+      <div class="d-flex justify-content-between gap-2">
+        <span class="fw-semibold">{{ subject }}</span>
+        <span class="small text-secondary text-nowrap">{{ row.created_at|date:"d M, H:i" }}</span>
+      </div>
+      <div class="small text-secondary">From: Campus Lost &amp; Found</div>
+      <div class="mt-1">{{ body }}</div>
+    </a>
+  {% empty %}
+    <div class="list-group-item text-center text-secondary py-5">No letters yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

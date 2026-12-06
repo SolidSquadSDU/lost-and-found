@@ -19,7 +19,10 @@
         {{ row.get_event_type_display }} ·
         <a href="{% url 'claim_detail' row.claim_id %}">Claim #{{ row.claim_id }}</a>
         <span class="text-secondary">({{ row.claim.item.title }})</span>
-        <div class="small text-secondary">{{ row.created_at|date:"d M Y, H:i" }}</div>
+        <div class="small text-secondary">
+          {{ row.created_at|date:"d M Y, H:i" }}{% if row.attempts %} · attempts: {{ row.attempts }}{% endif %}
+          {% if row.last_error %}<br><span class="text-danger">{{ row.last_error }}</span>{% endif %}
+        </div>
       </div>
       {% include "_status_badge.html" with status=row.status label=row.get_status_display %}
     </div>

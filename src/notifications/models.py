@@ -1,7 +1,5 @@
 from django.db import models
 
-# Create your models here.
-
 class NotificationOutbox(models.Model):
     class EventType(models.TextChoices):
         CLAIM_CREATED = "CLAIM_CREATED", "Claim created"
@@ -37,6 +35,10 @@ class NotificationOutbox(models.Model):
         null=True,
         blank=True
     )
+
+    # Delivery attempts by the worker; a temporary provider failure is retried.
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=255, blank=True)
 
     class Meta:
         constraints = [
